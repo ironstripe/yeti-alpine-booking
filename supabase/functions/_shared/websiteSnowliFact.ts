@@ -4,7 +4,7 @@ export const WEBSITE_SNOWLI_FACT_MAX = 120;
 export function snowliFactPatch(input: Record<string, unknown>):
   | { patch: { website_snowli_fact?: string | null }; error?: never }
   | { error: "invalid_website_snowli_fact"; patch?: never } {
-  if (!Object.hasOwn(input, "website_snowli_fact")) return { patch: {} };
+  if (!Object.prototype.hasOwnProperty.call(input, "website_snowli_fact")) return { patch: {} };
   const raw = input.website_snowli_fact;
   if (raw !== null && typeof raw !== "string") return { error: "invalid_website_snowli_fact" };
   const text = typeof raw === "string" ? raw.trim() : "";
