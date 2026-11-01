@@ -239,6 +239,13 @@
       "when": 1792968186755,
       "tag": "0033_public_private_tariff_projection",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1793530194287,
+      "tag": "0034_teacher_snowli_fact",
+      "breakpoints": true
     }
   ]
 }

@@ -3099,6 +3099,7 @@ export type Database = {
           status: string | null
           street: string | null
           website_role_title: string | null
+          website_snowli_fact: string | null
           website_teaser: string
           zip: string | null
         }
@@ -3131,6 +3132,7 @@ export type Database = {
           status?: string | null
           street?: string | null
           website_role_title?: string | null
+          website_snowli_fact?: string | null
           website_teaser?: string
           zip?: string | null
         }
@@ -3163,6 +3165,7 @@ export type Database = {
           status?: string | null
           street?: string | null
           website_role_title?: string | null
+          website_snowli_fact?: string | null
           website_teaser?: string
           zip?: string | null
         }

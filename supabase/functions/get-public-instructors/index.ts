@@ -7,6 +7,7 @@ import { publicInstructorTitle } from "../_shared/publicInstructorTitle.ts";
 import { publicPortraitUrl } from "../_shared/publicPortraitUrl.ts";
 import { placeholderPortraitUrl } from "../_shared/placeholderPortrait.ts";
 import { publicExpertiseByInstructor, publicLanguages } from "../_shared/publicInstructorDetails.ts";
+import { publicSnowliFact } from "../_shared/websiteSnowliFact.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -23,7 +24,7 @@ Deno.serve(async (req) => {
   try {
     const { data, error } = await supabase
       .from("instructors")
-      .select("id, languages, first_name, last_name, specialization, roles, gender, website_role_title, avatar_url, website_teaser")
+      .select("id, languages, first_name, last_name, specialization, roles, gender, website_role_title, avatar_url, website_teaser, website_snowli_fact")
       .eq("status", "active")
       .eq("show_on_website", true)
       .order("first_name", { ascending: true })
@@ -71,6 +72,7 @@ Deno.serve(async (req) => {
             website_role_title: r.website_role_title ?? null,
           }),
           teaser,
+          ...publicSnowliFact(r.website_snowli_fact),
           // Real photo when available; otherwise the gender-matched illustration
           // hosted by Core, so the Onepager needs no placeholder of its own.
           portrait_url: portraitUrl,

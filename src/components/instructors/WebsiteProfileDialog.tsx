@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { publicInstructorTitle } from "../../../supabase/functions/_shared/publicInstructorTitle";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { WEBSITE_TEASER_MAX } from "@/lib/website-profile";
+import { WEBSITE_TEASER_MAX, WEBSITE_SNOWLI_FACT_MAX } from "@/lib/website-profile";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,6 +31,7 @@ type PrivatePhoto = { id: string; url: string };
 export function WebsiteProfileDialog({ open, onOpenChange, instructor }: WebsiteProfileDialogProps) {
   const queryClient = useQueryClient();
   const [teaser, setTeaser] = useState("");
+  const [snowliFact, setSnowliFact] = useState("");
   const [websiteTitle, setWebsiteTitle] = useState("");
   const [loadingTitle, setLoadingTitle] = useState(false);
   const [titleError, setTitleError] = useState(false);
@@ -46,14 +47,16 @@ export function WebsiteProfileDialog({ open, onOpenChange, instructor }: Website
     if (!open) return;
     let active = true;
     setTeaser(instructor.website_teaser ?? "");
+    setSnowliFact("");
     setWebsiteTitle("");
     setTitleError(false);
     setLoadingTitle(true);
-    void Promise.resolve(supabase.from("instructors").select("website_role_title").eq("id", instructor.id).maybeSingle())
+    void Promise.resolve(supabase.from("instructors").select("website_role_title, website_snowli_fact").eq("id", instructor.id).maybeSingle())
       .then(({ data, error }) => {
         if (!active) return;
         if (error || !data) { setTitleError(true); return; }
         setWebsiteTitle(data.website_role_title ?? "");
+        setSnowliFact(data.website_snowli_fact ?? "");
       })
       .catch(() => { if (active) setTitleError(true); })
       .finally(() => { if (active) setLoadingTitle(false); });
@@ -73,6 +76,7 @@ export function WebsiteProfileDialog({ open, onOpenChange, instructor }: Website
 
   const trimmedTeaser = teaser.trim();
   const trimmedTitle = websiteTitle.trim();
+  const trimmedSnowliFact = snowliFact.trim();
   const automaticTitle = publicInstructorTitle({
     specialization: instructor.specialization,
     roles: instructor.roles,
@@ -82,7 +86,8 @@ export function WebsiteProfileDialog({ open, onOpenChange, instructor }: Website
   const effectiveTitle = trimmedTitle || automaticTitle;
   const chosenPhotoUrl = photoChoice === "private" ? privatePhoto?.url : instructor.avatar_url;
   const canPublish = instructor.status === "active" && !loadingPhoto && !loadingTitle && !titleError &&
-    trimmedTitle.length <= 80 && trimmedTeaser.length > 0 && trimmedTeaser.length <= WEBSITE_TEASER_MAX;
+    trimmedTitle.length <= 80 && trimmedSnowliFact.length <= WEBSITE_SNOWLI_FACT_MAX &&
+    trimmedTeaser.length > 0 && trimmedTeaser.length <= WEBSITE_TEASER_MAX;
 
   const handleConfirm = async () => {
     if (!confirmAction || saving || (confirmAction === "publish" && !canPublish)) return;
@@ -95,6 +100,7 @@ export function WebsiteProfileDialog({ open, onOpenChange, instructor }: Website
           show_on_website: publishing,
           website_teaser: trimmedTeaser,
           ...(publishing ? { website_role_title: trimmedTitle || null } : {}),
+          ...(publishing ? { website_snowli_fact: trimmedSnowliFact || null } : {}),
           ...(publishing && photoChoice === "private" && privatePhoto
             ? { source_photo_id: privatePhoto.id } : {}),
         },
@@ -143,6 +149,15 @@ export function WebsiteProfileDialog({ open, onOpenChange, instructor }: Website
               <Textarea id="website-teaser" rows={3} maxLength={WEBSITE_TEASER_MAX}
                 value={teaser} onChange={(event) => setTeaser(event.target.value)} />
               <p className="text-xs text-muted-foreground text-right">{teaser.length}/{WEBSITE_TEASER_MAX}</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="website-snowli-fact">Was ich mache, wenn Snowli nicht hinschaut …</Label>
+              <Textarea id="website-snowli-fact" rows={2} maxLength={WEBSITE_SNOWLI_FACT_MAX}
+                value={snowliFact} onChange={(event) => setSnowliFact(event.target.value)}
+                disabled={loadingTitle || titleError || saving} aria-describedby="website-snowli-fact-counter" />
+              <p id="website-snowli-fact-counter" className="text-xs text-muted-foreground text-right">
+                Optional · {snowliFact.length}/{WEBSITE_SNOWLI_FACT_MAX}
+              </p>
             </div>
             {loadingPhoto ? <p className="text-sm text-muted-foreground">Foto wird geladen…</p> : (
               <div className="space-y-2">
@@ -195,11 +210,15 @@ export function WebsiteProfileDialog({ open, onOpenChange, instructor }: Website
                   <p>Das Profil verschwindet aus der Teamliste. Das bisherige Website-Foto bleibt gespeichert.</p>
                 ) : (
                   <>
-                    <p>Folgendes wird öffentlich sichtbar: Name, dieser Titel, dieses Foto und die Kurzbeschreibung. Private Personaldaten bleiben intern.</p>
+                    <p>Folgendes wird öffentlich sichtbar: Name, dieser Titel, dieses Foto, die Kurzbeschreibung und der ausgefüllte Snowli-Text. Private Personaldaten bleiben intern.</p>
                     <p className="font-medium text-foreground">{instructor.first_name} {instructor.last_name}</p>
                     <p className="text-foreground">{effectiveTitle}</p>
                     <Avatar className="h-20 w-20"><AvatarImage src={chosenPhotoUrl ?? undefined} alt="Foto für Website" /><AvatarFallback>–</AvatarFallback></Avatar>
                     <p className="whitespace-pre-wrap text-foreground">{trimmedTeaser}</p>
+                    {trimmedSnowliFact && <div className="space-y-1">
+                      <p className="text-foreground">Was ich mache, wenn Snowli nicht hinschaut …</p>
+                      <p className="whitespace-pre-wrap text-foreground">{trimmedSnowliFact}</p>
+                    </div>}
                     {photoChoice === "private" && <p>Das bisher private Foto wird als Kopie öffentlich zugänglich.</p>}
                   </>
                 )}
