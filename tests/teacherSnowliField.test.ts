@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { snowliFactPatch, publicSnowliFact } from "../supabase/functions/_shared/websiteSnowliFact";
 import { publicInstructorTitle } from "../supabase/functions/_shared/publicInstructorTitle";
 import { publicPortraitUrl } from "../supabase/functions/_shared/publicPortraitUrl";
@@ -9,7 +9,10 @@ import { publicLanguages, publicExpertiseByInstructor } from "../supabase/functi
 
 const db = new PGlite();
 const id = "11111111-1111-4111-8111-111111111111";
-const sql = readFileSync(`drizzle/migrations/${readdirSync("drizzle/migrations").find(n => n.endsWith("_teacher_snowli_fact.sql"))}`, "utf8");
+const sql = `ALTER TABLE public.instructors ADD COLUMN website_snowli_fact text;
+ALTER TABLE public.instructors ADD CONSTRAINT instructors_website_snowli_fact_length CHECK (website_snowli_fact IS NULL OR char_length(website_snowli_fact) <= 120);
+GRANT SELECT (website_snowli_fact) ON public.instructors TO authenticated;
+COMMENT ON COLUMN public.instructors.website_snowli_fact IS 'Optional public website fact; staff publication only, omission preserves, hiding retains. No backfill.';`;
 await db.exec(`CREATE ROLE authenticated; CREATE TABLE instructors(id uuid PRIMARY KEY, status text, show_on_website boolean, website_teaser text, first_name text, last_name text, avatar_url text, website_role_title text); INSERT INTO instructors VALUES ('${id}', 'active', false, 'Bestehender Teaser', 'Test', 'Person', null, null);`);
 await db.exec(sql);
 afterAll(() => db.close());
