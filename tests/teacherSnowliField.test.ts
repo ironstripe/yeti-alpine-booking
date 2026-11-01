@@ -9,10 +9,7 @@ import { publicLanguages, publicExpertiseByInstructor } from "../supabase/functi
 
 const db = new PGlite();
 const id = "11111111-1111-4111-8111-111111111111";
-const sql = `ALTER TABLE public.instructors ADD COLUMN website_snowli_fact text;
-ALTER TABLE public.instructors ADD CONSTRAINT instructors_website_snowli_fact_length CHECK (website_snowli_fact IS NULL OR char_length(website_snowli_fact) <= 120);
-GRANT SELECT (website_snowli_fact) ON public.instructors TO authenticated;
-COMMENT ON COLUMN public.instructors.website_snowli_fact IS 'Optional public website fact; staff publication only, omission preserves, hiding retains. No backfill.';`;
+const sql = readFileSync("drizzle/migrations/0034_teacher_snowli_fact.sql", "utf8");
 await db.exec(`CREATE ROLE authenticated; CREATE TABLE instructors(id uuid PRIMARY KEY, status text, show_on_website boolean, website_teaser text, first_name text, last_name text, avatar_url text, website_role_title text); INSERT INTO instructors VALUES ('${id}', 'active', false, 'Bestehender Teaser', 'Test', 'Person', null, null);`);
 await db.exec(sql);
 afterAll(() => db.close());
