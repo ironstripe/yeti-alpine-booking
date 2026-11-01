@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireRole } from "../_shared/staffAuth.ts";
 import { makeRendition } from "../_shared/bcImport/image.ts";
 import { isAllowedPrivatePublishPath } from "../_shared/instructorPhotoPath.ts";
+import { snowliFactPatch } from "../_shared/websiteSnowliFact.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -28,6 +29,8 @@ Deno.serve(async (req) => {
   const hasTitle = Object.hasOwn(input, "website_role_title");
   const rawTitle = input?.website_role_title;
   const title = typeof rawTitle === "string" ? rawTitle.trim() : null;
+  const snowli = snowliFactPatch(input ?? {});
+  if (snowli.error) return json({ error: snowli.error }, 422);
   if (typeof id !== "string" || !UUID.test(id) || typeof enabled !== "boolean" ||
       (photoId !== undefined && (typeof photoId !== "string" || !UUID.test(photoId)))) {
     return json({ error: "invalid_request" }, 400);
@@ -101,7 +104,7 @@ Deno.serve(async (req) => {
   // Booking source links, the private photo row or unrelated instructor fields.
   const { data: saved, error: saveError } = await sb.from("instructors")
     .update({ ...(publicUrl ? { avatar_url: publicUrl } : {}), website_teaser: teaser, show_on_website: true,
-      ...(hasTitle ? { website_role_title: title || null } : {}) })
+      ...(hasTitle ? { website_role_title: title || null } : {}), ...snowli.patch })
     .eq("id", id).eq("status", "active").select("id").maybeSingle();
   if (saveError || !saved) return json({ error: "publish_failed" }, 409);
   return json({ ok: true, published: true, avatar_url: publicUrl || null });
