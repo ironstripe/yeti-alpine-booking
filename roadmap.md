@@ -304,3 +304,4 @@ All real business writes intercepted (any non-GET to the backend fails with 403 
 ## B08 (Geburtsdatum)
 - [x] UI + Edge-Validierung, pending Trigger, lokale Tests, Browser Kundendetail (docs/b08-verification.md)
 - [ ] Wartet auf Freigabe: Functions deployen, publizieren, Trigger installieren; HB042–044 Retest
+- [x] Admin product data maintenance (snowboard schedules, Saturday SB series, ski Saturday age 4, private texts, SB advanced mixed)
