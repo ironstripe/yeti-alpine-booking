@@ -194,7 +194,6 @@ export function useCreateSharedLesson() {
         meeting_point: meetingPoint,
         status: "confirmed",
         unit_price: newPartyAmount / newParticipantIds.length,
-        line_total: newPartyAmount / newParticipantIds.length,
       }));
 
       const { error: itemsError } = await supabase
