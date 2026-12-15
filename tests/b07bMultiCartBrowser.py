@@ -1,8 +1,11 @@
 """B07b: real Step4Summary multi-item cart against intercepted office-booking (DEV preview flags).
 Also the accessible L1 price dialog. Synthetic data, every backend call intercepted; no writes."""
-import asyncio, json, sys
+import asyncio, json, sys, os
 from pathlib import Path
 from playwright.async_api import async_playwright
+# Needs a Vite dev server (unbundled /src modules). The Lovable preview on :8080 serves a bundle, so start an
+# isolated one, e.g. `VITE_SUPABASE_URL=https://synthetic.invalid vite --port 5199 --strictPort`, and set B07B_BASE_URL.
+BASE = os.environ.get("B07B_BASE_URL", "http://localhost:8080").rstrip("/")
 
 OUT = Path("/tmp/browser/b07b"); OUT.mkdir(parents=True, exist_ok=True)
 FIXTURE = r"""async () => {
@@ -62,9 +65,9 @@ async def main():
             page.on("pageerror", lambda e: errors.append(str(e)))
             async def intercept(route):
                 req = route.request; url = req.url
-                if url == "http://localhost:8080/checkout-fixture":
+                if url == BASE+"/checkout-fixture":
                     return await route.fulfill(content_type="text/html", body='<html><body><div id="fixture"></div></body></html>')
-                if url.startswith("http://localhost:8080"): return await route.continue_()
+                if url.startswith(BASE): return await route.continue_()
                 if "/functions/v1/office-booking" in url and req.method == "POST":
                     b = req.post_data_json
                     if b["action"] == "quote":
@@ -97,7 +100,8 @@ async def main():
                     return await route.fulfill(content_type="application/json", body=json.dumps([{"id": ANNA, "customer_id": "00000000-0000-4000-8000-0000000000c1", "first_name": "Anna", "last_name": "Synth"}]))
                 await route.fulfill(content_type="application/json", body="[]")
             await page.route("**/*", intercept)
-            await page.goto("http://localhost:8080/checkout-fixture")
+            await page.clock.set_fixed_time("2026-10-20T09:00:00")  # fixture dates (Dec 2026) were authored against October 2026
+            await page.goto(BASE+"/checkout-fixture")
             await page.evaluate("localStorage.setItem('yeti.privateTariffPreview','1')")
             await page.evaluate(FIXTURE)
             await page.get_by_text("Buchung abschliessen").wait_for()

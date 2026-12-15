@@ -1,9 +1,12 @@
 """B07b: REAL wizard steps 1->2->3 (BookingWizard page) desktop+mobile, every backend call intercepted.
 Two concrete 26/27 private products (Ski + Snowboard), new participant shared across items, active item
 unsaved, back navigation, mail OFF, one atomic create. Synthetic data only; no writes reach a backend."""
-import asyncio, json, sys, urllib.parse
+import asyncio, json, sys, urllib.parse, os
 from pathlib import Path
 from playwright.async_api import async_playwright
+# Needs a Vite dev server (unbundled /src modules). The Lovable preview on :8080 serves a bundle, so start an
+# isolated one, e.g. `VITE_SUPABASE_URL=https://synthetic.invalid vite --port 5199 --strictPort`, and set B07B_BASE_URL.
+BASE = os.environ.get("B07B_BASE_URL", "http://localhost:8080").rstrip("/")
 OUT = Path("/tmp/browser/b07b-wizard"); OUT.mkdir(parents=True, exist_ok=True)
 fails = []
 def check(c, m):
@@ -38,8 +41,8 @@ async def main():
      page.on("pageerror", lambda e: errs.append(str(e)))
      async def route(r):
        u=r.request.url
-       if u=="http://localhost:8080/fx": return await r.fulfill(content_type="text/html", body='<html><body><div id="fixture"></div></body></html>')
-       if u.startswith("http://localhost:8080"): return await r.continue_()
+       if u==BASE+"/fx": return await r.fulfill(content_type="text/html", body='<html><body><div id="fixture"></div></body></html>')
+       if u.startswith(BASE): return await r.continue_()
        reqs.append(r.request.method+" "+u[:160])
        if "/functions/v1/office-booking" in u:
            b=r.request.post_data_json; office.append(b)
@@ -61,7 +64,8 @@ async def main():
            return await r.fulfill(content_type="application/json", body=json.dumps(row if "single" in (r.request.headers.get("accept") or "") or "object" in (r.request.headers.get("accept") or "") else [row]))
        await r.fulfill(content_type="application/json", body="[]")
      await page.route("**/*", route)
-     await page.goto("http://localhost:8080/fx")
+     await page.clock.set_fixed_time("2026-10-20T09:00:00")  # fixture dates (Dec 2026, two months ahead) were authored against October 2026
+     await page.goto(BASE+"/fx")
      await page.evaluate("localStorage.setItem('yeti.privateTariffPreview','1'); localStorage.setItem('yeti.officeMultiPreview','1')")
      await page.evaluate(FIX, f"/bookings/new?instructor={T1}&appointments={APPTS}")
      await page.wait_for_timeout(3000)
