@@ -253,6 +253,13 @@
       "when": 1797363177682,
       "tag": "0035_security_booking_requests_bc_sources_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797363352484,
+      "tag": "0036_security_booking_requests_write_rls",
+      "breakpoints": true
     }
   ]
 }
