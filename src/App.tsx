@@ -77,6 +77,7 @@ import SettingsNotifications from "./pages/SettingsNotifications";
 import SettingsAI from "./pages/SettingsAI";
 import SettingsDataImport from "./pages/SettingsDataImport";
 import SettingsSystem from "./pages/SettingsSystem";
+import SettingsEmergencyPlan from "./pages/SettingsEmergencyPlan";
 import SetPassword from "./pages/SetPassword";
 import ResetPassword from "./pages/ResetPassword";
 import TestInstructorLogin from "./pages/TestInstructorLogin";
@@ -219,6 +220,7 @@ const AppRoutes = () => (
       <Route path="settings/ai" element={<SettingsAI />} />
       <Route path="settings/import" element={<SettingsDataImport />} />
       <Route path="settings/system" element={<SettingsSystem />} />
+      <Route path="settings/emergency-plan" element={<SettingsEmergencyPlan />} />
       <Route path="settings/hotels" element={<SettingsHotels />} />
       <Route path="finance/unpaid" element={<FinanceUnpaid />} />
       <Route path="settings/inventory" element={<SettingsInventory />} />
